@@ -61,7 +61,7 @@ void send_body(sockpp::tcp_connector& conn, const std::filesystem::path& path) {
     uint32_t file_size = static_cast<uint32_t>(std::filesystem::file_size(path));
     if (file_size > MAX_FILE_SIZE) {
         throw std::runtime_error("Too big file");
-    }
+    }   
     conn.write_n(&file_size, sizeof(file_size));
     std::cout << "Size: " << file_size << "\n";
     
@@ -69,10 +69,14 @@ void send_body(sockpp::tcp_connector& conn, const std::filesystem::path& path) {
     uint32_t sent = 0;
     while (sent < file_size) {
         size_t remaining = file_size - sent;
-        size_t to_receive = (sizeof(buf) < remaining) ? sizeof(buf) : remaining;
-        image.read(buf, to_receive);
-        conn.write_n(buf, to_receive);
-        sent += static_cast<uint32_t>(to_receive);
+        size_t to_send = (sizeof(buf) < remaining) ? sizeof(buf) : remaining;
+        image.read(buf, to_send);
+        std::streamsize read_bytes = image.gcount();
+        if (read_bytes <= 0) {
+            throw std::runtime_error("Reading error");
+        }
+        conn.write_n(buf, read_bytes);
+        sent += static_cast<uint32_t>(read_bytes);
     }
     std::cout << "File successfully send\n";
 }
