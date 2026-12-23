@@ -34,16 +34,16 @@ sockpp::tcp_socket connection(sockpp::tcp_acceptor& acc) {
 
 std::string receive_head(sockpp::tcp_socket& sock) {
     uint32_t name_length = 0;
-    ssize_t n = sock.read_n(&name_length, sizeof(name_length));
-    if (n != static_cast<ssize_t>(sizeof(name_length))) {
+    ssize_t name_length_received = sock.read_n(&name_length, sizeof(name_length));
+    if (name_length_received != static_cast<ssize_t>(sizeof(name_length))) {
         throw std::runtime_error("Reading length of name error");
     }
     if (name_length == 0 || name_length > MAX_NAME_LEN) {
         throw std::runtime_error("Too big name");
     }
     std::string file_name(name_length, '\0');
-    ssize_t n_name = sock.read_n(&file_name[0], name_length);
-    if (n_name != static_cast<ssize_t>(name_length)) {
+    ssize_t file_name_received = sock.read_n(&file_name[0], name_length);
+    if (file_name_received != static_cast<ssize_t>(name_length)) {
         throw std::runtime_error("Reading name error");
     }
     std::cout << "Name: " << file_name << "\n";
@@ -52,8 +52,8 @@ std::string receive_head(sockpp::tcp_socket& sock) {
 
 void receive_body(sockpp::tcp_socket& sock, const std::string& file_name) {
     uint32_t file_size = 0;
-    ssize_t n = sock.read_n(&file_size, sizeof(file_size));
-    if (n != static_cast<ssize_t>(sizeof(file_size))) {
+    ssize_t file_size_received = sock.read_n(&file_size, sizeof(file_size));
+    if (file_size_received != static_cast<ssize_t>(sizeof(file_size))) {
         throw std::runtime_error("Reading size error");
     }
     if (file_size == 0 || file_size > MAX_FILE_SIZE) {
@@ -71,12 +71,12 @@ void receive_body(sockpp::tcp_socket& sock, const std::string& file_name) {
     while (received < file_size) {
         size_t remaining = file_size - received;
         size_t to_receive = (sizeof(buf) < remaining) ? sizeof(buf) : remaining;
-        ssize_t n = sock.read(buf, to_receive);
-        if (n <= 0) {
+        ssize_t receive_bytes= sock.read(buf, to_receive);
+        if (receive_bytes <= 0) {
             throw std::runtime_error("Lost connection");
         }
-        output.write(buf, n);
-        received += static_cast<uint32_t>(n);
+        output.write(buf, receive_bytes);
+        received += static_cast<uint32_t>(receive_bytes);
     }
     output.close();
     std::cout << "File saved: " << file_name << "\n";
@@ -100,7 +100,6 @@ int main() {
                 std::cerr << "Error: " << e.what() << "\n";
                 continue;
             }
-
             std::cout << "1. Wait for another client\n";
             std::cout << "0. Server off\n";
             std::cout << "Your choice: ";
